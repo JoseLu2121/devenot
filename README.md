@@ -1,13 +1,10 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
-    <img src="assets/logo-light.png" alt="devenot" width="360">
-  </picture>
-</h1>
+<h1><img src="assets/banner.png" alt="devenot" width="100%"></h1>
 
 Write a note, with drawings, while you work on a change. devenot links it to the
 commit by itself, so anyone who reads the history can see that you understand what
 you changed.
+
+![The devenot editor, with a note on the left and its drawing on the right](assets/editor.png)
 
 - **You write the notes.** Nothing is generated, completed or summarised by AI.
 - **Everything lives in Git.** No server, accounts or database. If you uninstall
@@ -17,20 +14,6 @@ you changed.
 - **It stays out of the way.** A commit without an active note works as usual.
 
 See [an example note](docs/notes/001-example-note/note.md) from this repository.
-
-## Read the notes of a project
-
-You don't need to install anything: open `docs/notes` in GitHub, which shows the text
-and the drawings.
-
-To see them next to the history, clone the project and run this inside it. It needs
-[uv](https://docs.astral.sh/uv/), and it does not need `devenot init`:
-
-```bash
-uvx --from "devenot[site] @ git+https://github.com/JoseLu2121/Devenot" devenot build --open
-```
-
-If devenot is already installed, `devenot build --open` is enough.
 
 ## Install
 
@@ -95,6 +78,20 @@ there is one, you continue with it. `devenot new --open` does the same.
   itself a few seconds after you close the page.
 
 If you prefer your own editor, use `devenot new note` and `devenot new draw`.
+
+## Read the notes of a project
+
+You don't need to install anything: open `docs/notes` in GitHub, which shows the text
+and the drawings.
+
+To see them next to the history, clone the project and run this inside it. It needs
+[uv](https://docs.astral.sh/uv/), and it does not need `devenot init`:
+
+```bash
+uvx --from "devenot[site] @ git+https://github.com/JoseLu2121/Devenot" devenot build --open
+```
+
+If devenot is already installed, `devenot build --open` is enough.
 
 ## The active note
 
@@ -195,7 +192,3 @@ to install devenot. After changing it:
 ```bash
 cd frontend && npm ci && npm run build
 ```
-
-## License
-
-MIT
