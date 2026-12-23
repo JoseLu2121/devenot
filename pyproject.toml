@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "devenot"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Write a note with drawings while you work on a change, linked to its commit automatically."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,6 +17,9 @@ devenot = "devenot.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3.6"]
+
+[tool.hatch.version]
+path = "src/devenot/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/devenot"]
