@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 
@@ -25,14 +26,12 @@ class Recorder:
         *,
         keep_copies: bool = False,
         clock: Callable[[], float] = time.monotonic,
-        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        # Never hold a lock: the user is running git at the same time.
-        self._project = Project(project.git.without_optional_locks())
+        self._project = Project(project.git.in_background())
         self._note = note
         self._keep_copies = keep_copies
         self._clock = clock
-        self._sleep = sleep
+        self._stop = threading.Event()
         self._log = ProcessLog(note.folder)
         self._session = self._log.next_session()
         self._observer = NoteObserver(note)
@@ -41,14 +40,15 @@ class Recorder:
         self.recorded = 0
 
     def run(self) -> None:
-        """Record until the note is committed or the user presses Ctrl+C."""
-        try:
-            while self.step():
-                self._sleep(_SECONDS_BETWEEN_LOOKS)
-        except KeyboardInterrupt:
-            if self._is_active():
-                self._look(final=True)
-                self._write()
+        """Record until the note is committed or someone calls ``stop``."""
+        while self.step():
+            if self._stop.wait(_SECONDS_BETWEEN_LOOKS):
+                self._finish()
+                return
+
+    def stop(self) -> None:
+        """Ask ``run`` to end once it has written the last changes."""
+        self._stop.set()
 
     def step(self) -> bool:
         """Look once. Return ``False`` when there is nothing left to record."""
@@ -58,6 +58,11 @@ class Recorder:
         if self._pending and not self._may_be_committing():
             self._write()
         return True
+
+    def _finish(self) -> None:
+        if self._is_active():
+            self._look(final=True)
+            self._write()
 
     def _is_active(self) -> bool:
         active = self._project.notes.all_active()

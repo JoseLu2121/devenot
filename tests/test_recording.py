@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import signal
 import subprocess
 import time
@@ -147,7 +148,8 @@ def test_replay_keeps_copies(noted):
     assert [(folder / copy).read_text() for copy in copies] == ["first", "second"]
 
 
-def test_command_ends_with_ctrl_c(noted):
+@pytest.mark.parametrize("delay", [0, 0.01, 0.02, 0.04, 0.3])
+def test_command_ends_with_ctrl_c(noted, delay):
     process = subprocess.Popen(
         ["devenot", "record", "--replay"],
         cwd=noted.root,
@@ -155,10 +157,13 @@ def test_command_ends_with_ctrl_c(noted):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        start_new_session=True,
     )
     assert "001-one" in process.stdout.readline()
     noted.write("docs/notes/001-one/note.md", "text")
-    process.send_signal(signal.SIGINT)
+    time.sleep(delay)
+    # Like a terminal, which also sends it to the children.
+    os.killpg(process.pid, signal.SIGINT)
     out, err = process.communicate(timeout=20)
     assert process.returncode == 0, err
     assert "Changes: 1" in out

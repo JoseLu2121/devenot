@@ -6,7 +6,7 @@ import os
 import re
 import subprocess
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .errors import DevenotError
@@ -31,6 +31,8 @@ class Git:
 
     root: Path
     env: Mapping[str, str] = field(default_factory=lambda: dict(os.environ), repr=False)
+    #: Keeps a Ctrl+C in the terminal from reaching the git processes.
+    detached: bool = False
 
     @classmethod
     def discover(cls, start: Path) -> Git:
@@ -64,6 +66,7 @@ class Git:
                 env=dict(self.env),
                 input=stdin.encode("utf-8", "surrogateescape"),
                 capture_output=True,
+                start_new_session=self.detached,
                 check=False,
             )
         except FileNotFoundError as error:
@@ -76,11 +79,12 @@ class Git:
     def with_real_index(self) -> Git:
         """Ignore the temporary index that Git uses while it runs some hooks."""
         env = {key: value for key, value in self.env.items() if key != "GIT_INDEX_FILE"}
-        return Git(self.root, env)
+        return replace(self, env=env)
 
-    def without_optional_locks(self) -> Git:
-        """Never take a lock that could get in the way of the user's own git."""
-        return Git(self.root, {**self.env, "GIT_OPTIONAL_LOCKS": "0"})
+    def in_background(self) -> Git:
+        """Run next to the user's own git, without taking locks it may need."""
+        env = {**self.env, "GIT_OPTIONAL_LOCKS": "0"}
+        return replace(self, env=env, detached=True)
 
     # Questions about the repository
 

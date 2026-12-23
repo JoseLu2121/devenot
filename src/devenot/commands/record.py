@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import signal
 from argparse import ArgumentParser, Namespace
 
 from ..errors import DevenotError
@@ -37,6 +38,8 @@ class RecordCommand(Command):
                 "published too, as soon as you push the commit."
             )
         recorder = Recorder(project, note, keep_copies=args.replay)
+        # A KeyboardInterrupt could arrive between reading a change and writing it.
+        signal.signal(signal.SIGINT, lambda *_: recorder.stop())
         print(f"Recording {note.id}. Press Ctrl+C to stop.", flush=True)
         recorder.run()
         print(f"\nRecording finished. Changes: {recorder.recorded}.")
