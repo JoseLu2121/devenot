@@ -12,6 +12,7 @@ from .commands.check import CheckCommand
 from .commands.hook import HookCommand
 from .commands.init import InitCommand
 from .commands.new import NewCommand
+from .commands.record import ProcessCommand, RecordCommand
 from .commands.status import StatusCommand
 from .errors import DevenotError
 
@@ -20,6 +21,8 @@ COMMANDS: tuple[Command, ...] = (
     NewCommand(),
     StatusCommand(),
     CheckCommand(),
+    RecordCommand(),
+    ProcessCommand(),
     HookCommand(),
 )
 
