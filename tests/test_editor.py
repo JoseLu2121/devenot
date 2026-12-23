@@ -142,6 +142,15 @@ def test_other_pages_are_refused(page, note):
         assert b"001" not in data
 
 
+def test_the_bundle_is_in_the_package(page):
+    status, headers, data = page.request("GET", "/")
+    assert status == 200
+    assert " 'unsafe-eval'" not in headers["Content-Security-Policy"]
+    for name in (b"/editor.js", b"/editor.css", b"/icon.png"):
+        assert name in data
+        assert page.request("GET", name.decode())[0] == 200
+
+
 @pytest.mark.parametrize("path", ["/../server.py", "/..%2Fserver.py", "//etc/passwd"])
 def test_static_files_stay_in_their_folder(page, path):
     assert page.request("GET", path)[0] == 404
