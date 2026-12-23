@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --text: light-dark(#000000, #ffffff);
   --muted: light-dark(#5e5e5e, #a6a6a6);
   --line: light-dark(#d6d6d6, #3a3a3a);
@@ -8,6 +8,8 @@
   --surface: light-dark(#f2f2f2, #1c1c1c);
   --background: light-dark(#ffffff, #000000);
 }
+
+[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
@@ -18,8 +20,8 @@ body {
   font: 1rem/1.6 system-ui, sans-serif;
 }
 
-/* Excalidraw has its own buttons, so these rules stay out of its board. */
-:is(.header, .banner, .boards > nav, .empty, .start) button {
+/* Excalidraw has its own buttons, so these rules stay out of its canvas. */
+:is(.header, .banner, .start) button {
   padding: 0.3rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -47,6 +49,8 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .logo { display: block; height: 32px; }
+[data-theme="dark"] .logo { filter: invert(1); }
+.tools { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; }
 .note-id {
   overflow: hidden;
   color: var(--muted);
@@ -74,18 +78,11 @@ body {
 
 .panes { display: grid; flex: 1; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); min-height: 0; }
 .writing { min-height: 0; overflow: auto; }
-.boards { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
-.boards > nav {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid var(--line);
-}
-.board { flex: 1; min-height: 0; }
+.canvas { min-height: 0; border-left: 1px solid var(--line); }
+.only-text { grid-template-columns: minmax(0, 1fr); }
 
 /* The controls of Excalidraw, which are purple. What people draw keeps its colours. */
-.board .excalidraw.excalidraw {
+.canvas .excalidraw.excalidraw {
   --color-primary: var(--accent);
   --color-primary-darker: var(--accent);
   --color-primary-darkest: var(--accent);
@@ -115,6 +112,7 @@ body {
 .cm-editor .cm-scroller { font: 1rem/1.7 ui-monospace, monospace; }
 .cm-editor .cm-content { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 40vh; }
 .cm-editor .cm-cursor { border-left-color: var(--text); }
+.cm-editor .cm-selectionBackground { background: var(--line) !important; }
 .md-title { font-size: 1.4em; font-weight: 700; }
 .md-heading { font-weight: 700; }
 .md-quiet { color: var(--muted); }
@@ -146,6 +144,6 @@ body {
 
 @media (max-width: 60rem) {
   .panes { grid-template-columns: minmax(0, 1fr); overflow: auto; }
-  .writing { min-height: 50vh; }
-  .boards { height: 85vh; border-top: 1px solid var(--line); border-left: 0; }
+  .panes:not(.only-text) .writing { min-height: 50vh; }
+  .canvas { height: 85vh; border-top: 1px solid var(--line); border-left: 0; }
 }

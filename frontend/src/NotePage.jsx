@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BoardPane } from "./BoardPane.jsx";
+import { useEffect, useRef, useState } from "react";
+import { Canvas } from "./Canvas.jsx";
 import { Header } from "./Header.jsx";
 import { MarkdownEditor } from "./MarkdownEditor.jsx";
 import { Preview } from "./Preview.jsx";
+import { useObservable } from "./useObservable.js";
 
 const STATUS_TEXT = {
   saved: "Saved",
@@ -12,43 +13,70 @@ const STATUS_TEXT = {
 };
 
 export function NotePage({ session, isNew, isCommitted, problem, onStartAnother }) {
-  useSyncExternalStore(session.subscribe, session.revision);
+  const { canvas, removed, status } = useObservable(session);
   const [isPreview, setIsPreview] = useState(false);
+  const [canvasProblem, setCanvasProblem] = useState("");
   const editor = useRef(null);
   useSaveBeforeLeaving(session);
 
-  const createBoard = async () => {
-    const board = await session.createBoard();
-    const title = board.title[0].toUpperCase() + board.title.slice(1);
-    editor.current.insertParagraph(`![${title}](${board.name})`);
-    return board;
+  const link = (name) => {
+    editor.current.insertParagraph(`![Canvas](${name})`);
+    return session.followLinks();
+  };
+  const createCanvas = async () => {
+    try {
+      await link(await session.createCanvas());
+      setCanvasProblem("");
+    } catch (error) {
+      setCanvasProblem(error.message);
+    }
+  };
+  const deleteCanvas = () => {
+    editor.current.removeImage(canvas.name);
+    session.followLinks();
   };
 
+  const problems = [problem, session.problem, canvasProblem].filter(Boolean);
   return (
     <div className="page">
       <Header>
         <span className="note-id">{session.id}</span>
-        <span className={`status ${session.status}`} role="status">
-          {STATUS_TEXT[session.status]}
+        <span className={`status ${status}`} role="status">
+          {STATUS_TEXT[status]}
         </span>
+        {canvas ? (
+          <button onClick={deleteCanvas}>Delete canvas</button>
+        ) : (
+          <button onClick={createCanvas}>New canvas</button>
+        )}
         <button aria-pressed={isPreview} onClick={() => setIsPreview(!isPreview)}>
           Preview
         </button>
       </Header>
-      {problem && <p className="banner problem">{problem}</p>}
+      {problems.map((text) => (
+        <p key={text} className="banner problem">
+          {text}
+        </p>
+      ))}
       {isCommitted && (
         <p className="banner">
           This note is linked to a commit. Changes you make now need another one.
           <button onClick={onStartAnother}>Start another note</button>
         </p>
       )}
+      {removed && (
+        <p className="banner">
+          Canvas deleted.
+          <button onClick={() => link(removed)}>Undo</button>
+        </p>
+      )}
       <Conflicts session={session} editor={editor} />
-      <main className="panes">
+      <main className={canvas ? "panes" : "panes only-text"}>
         <section className="writing" aria-label="Note">
-          <MarkdownEditor ref={editor} document={session.text} isNew={isNew} isHidden={isPreview} />
-          {isPreview && <Preview session={session} />}
+          <MarkdownEditor ref={editor} session={session} isNew={isNew} isHidden={isPreview} />
+          {isPreview && <Preview key={canvas?.name} session={session} />}
         </section>
-        <BoardPane session={session} onCreate={createBoard} />
+        {canvas && <Canvas key={canvas.name} document={canvas} />}
       </main>
     </div>
   );
@@ -56,18 +84,16 @@ export function NotePage({ session, isNew, isCommitted, problem, onStartAnother 
 
 /** Never choose for the user which version survives. */
 function Conflicts({ session, editor }) {
+  const takeFromDisk = async (document) => {
+    if (document !== session.text) return document.reload();
+    await session.reloadText();
+    return editor.current.replace(session.text.text);
+  };
   const conflicts = session.documents.filter(({ saver }) => saver.status === "conflict");
   return conflicts.map((document) => (
     <p key={document.name} className="banner problem">
       {document.name} was changed by another program.
-      <button
-        onClick={async () => {
-          await document.reload();
-          if (document === session.text) editor.current.replace(document.text);
-        }}
-      >
-        Use that version
-      </button>
+      <button onClick={() => takeFromDisk(document)}>Use that version</button>
       <button onClick={() => document.saver.overwrite()}>Keep mine</button>
     </p>
   ));

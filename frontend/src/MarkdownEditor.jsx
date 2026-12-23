@@ -15,16 +15,17 @@ const HIGHLIGHT = HighlightStyle.define([
 ]);
 
 export const MarkdownEditor = forwardRef(function MarkdownEditor(
-  { document, isNew, isHidden },
+  { session, isNew, isHidden },
   ref,
 ) {
   const container = useRef(null);
   const view = useRef(null);
 
   useEffect(() => {
+    const { text } = session.text;
     view.current = new EditorView({
-      doc: document.text,
-      selection: { anchor: isNew ? firstBlank(document.text) : document.text.length },
+      doc: text,
+      selection: { anchor: isNew ? firstBlank(text) : text.length },
       parent: container.current,
       extensions: [
         minimalSetup,
@@ -33,13 +34,13 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor(
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ "aria-label": "Markdown", spellcheck: "true" }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) document.update(update.state.doc.toString());
+          if (update.docChanged) session.updateText(update.state.doc.toString());
         }),
       ],
     });
     view.current.focus();
     return () => view.current.destroy();
-  }, [document, isNew]);
+  }, [session, isNew]);
 
   useImperativeHandle(ref, () => ({
     insertParagraph(text) {
@@ -51,6 +52,18 @@ export const MarkdownEditor = forwardRef(function MarkdownEditor(
         changes: { from: line.to, insert },
         selection: { anchor: line.to + insert.length }, // Keep writing below it.
       });
+    },
+    /** Remove every image with this source, and its line if nothing else is there. */
+    removeImage(source) {
+      const { doc } = view.current.state;
+      const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const image = `!\\[[^\\]]*\\]\\(\\s*<?${escaped}>?[^)]*\\)`;
+      const pattern = new RegExp(`^[ \\t]*${image}[ \\t]*(?:\\n(?:[ \\t]*\\n)?|$)|${image}`, "gm");
+      const changes = [...doc.toString().matchAll(pattern)].map((match) => ({
+        from: match.index,
+        to: match.index + match[0].length,
+      }));
+      view.current.dispatch({ changes });
     },
     replace(text) {
       const { doc } = view.current.state;

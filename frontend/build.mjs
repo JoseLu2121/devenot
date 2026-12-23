@@ -78,7 +78,7 @@ await cp(`${EXCALIDRAW}/fonts`, `${OUTPUT}/fonts`, {
   recursive: true,
   filter: (path) => !SKIPPED_FONTS.has(path.split("/").at(-1)),
 });
-for (const name of ["logo-light.png", "logo-dark.png", "icon.png"]) {
+for (const name of ["logo-light.png", "icon.png"]) {
   await cp(`../assets/${name}`, `${OUTPUT}/${name}`);
 }
 await cp("src/index.html", `${OUTPUT}/index.html`);

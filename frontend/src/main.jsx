@@ -5,5 +5,8 @@ import { createRoot } from "react-dom/client";
 import { Api } from "./api.js";
 import { App } from "./App.jsx";
 
-const api = new Api(window.location.hash.slice(1));
-createRoot(document.getElementById("root")).render(<App api={api} />);
+// The address ends in "#<token>" or "#<token>/<note>".
+const [token, noteId] = window.location.hash.slice(1).split("/");
+createRoot(document.getElementById("root")).render(
+  <App api={new Api(token)} initialNoteId={noteId} />,
+);
