@@ -43,9 +43,8 @@ pipx install git+https://github.com/JoseLu2121/devenot
 ## Use
 
 ```bash
-devenot init
-devenot new note "Slice lost its gradient"
-devenot new draw "shared memory"
+devenot init                 # once per clone
+devenot new --open           # write and draw in the browser
 git add src/tensor.cpp
 git commit -m "fix: keep gradient link in slice"
 ```
@@ -61,6 +60,7 @@ person has to do it once per clone.
 | Command | What it does |
 | --- | --- |
 | `devenot init` | Creates `.devenot.toml` and installs the hooks. Safe to repeat. |
+| `devenot new --open` | Opens the active note in the browser, or starts one. |
 | `devenot new note "Title"` | Creates `docs/notes/NNN-title/note.md`. `--open` opens it with `$VISUAL` or `$EDITOR`. |
 | `devenot new draw "name"` | Adds a drawing to the active note. `--from PATH` copies an `.svg` or `.png`. `--open` opens it with `code`. |
 | `devenot status` | Shows the active note, its drawings and its empty sections. |
@@ -72,6 +72,24 @@ person has to do it once per clone.
 Drawings are `.excalidraw.svg` files. The
 [Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
 for VS Code edits them, and GitHub shows them as normal images.
+
+## Write in the browser
+
+`devenot new --open` shows the Markdown on one side and Excalidraw whiteboards on the
+other. If there is no active note, it asks for a title; if there is one, you continue
+with it.
+
+- **It saves by itself**, less than a second after you stop and at least every five
+  seconds. It writes the same `note.md` and `.excalidraw.svg` files as always. Saving
+  is not committing: you still run `git commit`.
+- **It works offline.** The page comes from your own computer, no other can open it,
+  and it cannot contact any other server.
+- **It does not overwrite other programs.** If the file changed somewhere else, it asks
+  which version to keep.
+- It uses the terminal until you close the page or press Ctrl+C, so run `git` in
+  another one.
+
+If you prefer your own editor, use `devenot new note` and `devenot new draw`.
 
 ## The active note
 
@@ -164,6 +182,13 @@ branch = "main"
 ```bash
 uv sync
 uv run pytest
+```
+
+The browser editor is in `frontend/`. Its bundle is committed, so that nobody needs Node
+to install devenot. After changing it:
+
+```bash
+cd frontend && npm ci && npm run build
 ```
 
 ## License
