@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # devenot is not on PyPI yet: write where your copy is.
-  DEVENOT: "devenot[site] @ git+https://github.com/OWNER/devenot"
+  DEVENOT: "devenot[site] @ git+https://github.com/JoseLu2121/devenot"
 
 jobs:
   publish:
