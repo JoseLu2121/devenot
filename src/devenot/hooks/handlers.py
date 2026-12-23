@@ -7,8 +7,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from ..errors import DevenotError
+from ..history import History
 from ..project import Project
-from ..trailers import CommitMessage, linked_notes
+from ..trailers import CommitMessage
 
 
 class HookHandlers:
@@ -74,7 +75,8 @@ class HookHandlers:
         that was just committed would look deleted in the real one.
         """
         git = self._git.with_real_index()
-        for note_id in linked_notes(git, "HEAD"):
+        commit = History(git).commits(limit=1)[0]
+        for note_id in commit.note_ids:
             note = self._project.notes.find(note_id)
             if note is not None:
                 git.add(note.git_folder)

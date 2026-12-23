@@ -45,11 +45,3 @@ class CommitMessage:
             f"{TRAILER_KEY}: {note_id}",
             str(self._path),
         )
-
-
-def linked_notes(git: Git, revision: str) -> list[str]:
-    """Read the values of the ``Note:`` trailers of one commit."""
-    out = git.output(
-        "log", "-1", f"--format=%(trailers:key={TRAILER_KEY},valueonly)", revision, "--"
-    )
-    return [line.strip() for line in out.splitlines() if line.strip()]
