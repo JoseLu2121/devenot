@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..errors import DevenotError
+from ..notes import Note
 from ..project import Project
 from .server import TOKEN_HEADER, EditorServer
 from .session import EditorSession
@@ -21,16 +22,17 @@ class BackgroundEditor:
     """The editor of one repository, in a process that ends with its page.
 
     Its address is in a file of the Git directory that only the user can read, so
-    that a second `devenot new --open` finds the same editor.
+    that a second `devenot open` finds the same editor.
     """
 
     def __init__(self, project: Project) -> None:
         self._project = project
         self._address_file = project.git.git_path("devenot-editor")
 
-    def start(self) -> str:
-        """Return the address of the editor, starting it if it is not running."""
-        return self._running_url() or self._launch()
+    def start(self, note: Note | None) -> str:
+        """Return the address where ``note`` is open, or the one that starts a note."""
+        url = self._running_url() or self._launch()
+        return f"{url}/{note.id}" if note else url
 
     def serve(self) -> None:
         """Be the background process. ``_launch`` reads the address from stdout."""
@@ -73,7 +75,7 @@ class BackgroundEditor:
         connection = http.client.HTTPConnection(address.netloc, timeout=2)
         try:
             headers = {TOKEN_HEADER: address.fragment}
-            connection.request("GET", "/api/state", headers=headers)
+            connection.request("GET", "/api/ping", headers=headers)
             return url if connection.getresponse().status == 200 else None
         except (OSError, http.client.HTTPException):
             return None  # It ended without cleaning up, or it is another program.

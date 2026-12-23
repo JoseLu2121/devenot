@@ -1,4 +1,4 @@
-"""``devenot serve-editor``, which only `devenot new --open` starts."""
+"""``devenot serve-editor``, which only `devenot open` starts."""
 
 from __future__ import annotations
 

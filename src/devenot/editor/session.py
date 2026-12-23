@@ -1,4 +1,4 @@
-"""What the editor can do with the files of a note."""
+"""What the editor can do with the files of the notes."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from ..excalidraw import element_ids
 from ..notes import Note
 from ..project import Project
 
-#: The drawings that the whiteboard can edit without losing anything.
-BOARD_EXTENSION = ".excalidraw.svg"
+#: The drawings that the canvas can edit without losing anything.
+CANVAS_EXTENSION = ".excalidraw.svg"
 
 
 class ConflictError(DevenotError):
@@ -35,7 +35,9 @@ class Document:
 
 
 class EditorSession:
-    """One note, open in the browser.
+    """Reads and writes notes for the pages that are open.
+
+    It does not remember which note each page shows, so every call names its note.
 
     Every save says which version it is based on. If another program changed the
     file in the meantime, nothing is written until the user chooses.
@@ -46,70 +48,93 @@ class EditorSession:
         self._lock = threading.Lock()
         # Inside the Git directory, so that no commit can include half a file.
         self._temporary = project.git.git_path(f"devenot-save-{os.getpid()}")
-        self._note = project.notes.active()
+        self._trash = project.git.git_path("devenot-trash")
 
-    @property
-    def note(self) -> Note:
-        if self._note is None:
-            raise DevenotError("there is no open note; write a title first.")
-        return self._note
+    # Notes
 
-    def create_note(self, title: str) -> None:
+    def create_note(self, title: str) -> str:
         with self._lock:
-            self._note = self._project.notes.create(title)
+            return self._project.notes.create(title).id.text
 
-    def state(self) -> dict[str, object]:
-        if self._note is None:
-            return {"note": None}
-        text = Document(self.note.path.read_bytes())
+    def read_note(self, note_id: str) -> dict[str, object]:
+        note = self._note(note_id)
+        text = Document(note.path.read_bytes())
         return {
-            "note": {
-                "id": self.note.id.text,
-                "text": _decode(text.data),
-                "version": text.version,
-                "drawings": [path.name for path in self.note.drawings],
-                "committed": self.is_committed(),
-            }
+            "id": note.id.text,
+            "text": _decode(text.data),
+            "version": text.version,
+            "drawings": [path.name for path in note.drawings],
         }
 
-    def is_committed(self) -> bool:
-        if self._note is None:
-            return False
+    def is_committed(self, note_id: str) -> bool:
         active = self._project.notes.all_active()
-        return all(note.id != self._note.id for note in active)
+        return all(note.id.text != note_id for note in active)
 
-    def save_text(self, text: str, version: str | None) -> str:
+    def save_text(self, note_id: str, text: str, version: str | None) -> str:
         """Write the note. Without a version, replace whatever is on disk."""
         with self._lock:
-            path = self.note.path
+            path = self._note(note_id).path
             if path.is_file() and b"\r\n" in path.read_bytes():
                 text = text.replace("\n", "\r\n")
             return self._save(path, text.encode("utf-8"), version)
 
-    def create_board(self) -> str:
-        """Create an empty whiteboard with the first free name."""
+    # Drawings
+
+    def create_canvas(self, note_id: str) -> str:
         with self._lock:
-            used = {path.name.partition(".")[0] for path in self.note.drawings}
-            number = next(n for n in count(1) if f"board-{n}" not in used)
-            return self.note.create_drawing(f"board {number}").name
+            note = self._note(note_id)
+            # The names in the trash are taken, because their links may come back.
+            trash = self._trash_of(note)
+            used = {path.name for path in note.drawings}
+            used |= {path.name for path in trash.iterdir()} if trash.is_dir() else set()
+            names = ("canvas" if n == 1 else f"canvas-{n}" for n in count(1))
+            name = next(name for name in names if f"{name}{CANVAS_EXTENSION}" not in used)
+            return note.create_drawing(name).name
 
-    def read_drawing(self, name: str) -> Document:
-        return Document(self._drawing(name).read_bytes())
+    def read_drawing(self, note_id: str, name: str) -> Document:
+        return Document(_drawing(self._note(note_id), name).read_bytes())
 
-    def save_board(self, name: str, svg: str, version: str | None) -> str:
+    def save_canvas(
+        self, note_id: str, name: str, svg: str, version: str | None
+    ) -> str:
         data = svg.encode("utf-8")
         with self._lock:
-            path = self._drawing(name)
-            if not name.endswith(BOARD_EXTENSION) or element_ids(data) is None:
+            path = _drawing(self._note(note_id), name)
+            if not name.endswith(CANVAS_EXTENSION) or element_ids(data) is None:
                 raise DevenotError(f"{name} cannot be saved: it has no Excalidraw scene.")
             return self._save(path, data, version)
 
-    def _drawing(self, name: str) -> Path:
-        # Only names from the folder are valid, so a request cannot leave it.
-        for path in self.note.drawings:
-            if path.name == name:
-                return path
-        raise DevenotError(f"{name} is not a drawing of this note.")
+    def remove_drawing(self, note_id: str, name: str) -> None:
+        """Take a drawing out of the note. It goes to the trash, not away."""
+        with self._lock:
+            note = self._note(note_id)
+            path = _drawing(note, name)
+            target = self._trash_of(note) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists():
+                older = (target.with_name(f"{name}.{number}") for number in count(1))
+                target.rename(next(path for path in older if not path.exists()))
+            shutil.move(path, target)
+
+    def restore_drawing(self, note_id: str, name: str) -> None:
+        with self._lock:
+            note = self._note(note_id)
+            trash = self._trash_of(note)
+            names = {path.name for path in trash.iterdir()} if trash.is_dir() else set()
+            if name not in names:
+                raise DevenotError(f"{name} is not in the trash.")
+            if (note.folder / name).exists():
+                raise DevenotError(f"{name} already exists.")
+            shutil.move(trash / name, note.folder / name)
+
+    def _note(self, note_id: str) -> Note:
+        note = self._project.notes.find(note_id)
+        if note is None or not note.path.is_file():
+            raise DevenotError(f"the note {note_id} does not exist.")
+        return note
+
+    def _trash_of(self, note: Note) -> Path:
+        return self._trash / note.id.text
 
     def _save(self, path: Path, data: bytes, version: str | None) -> str:
         if version is not None:
@@ -119,6 +144,14 @@ class EditorSession:
         self._temporary.write_bytes(data)
         shutil.move(self._temporary, path)
         return Document(data).version
+
+
+def _drawing(note: Note, name: str) -> Path:
+    # Only names from the folder are valid, so a request cannot leave it.
+    for path in note.drawings:
+        if path.name == name:
+            return path
+    raise DevenotError(f"{name} is not a drawing of this note.")
 
 
 def _decode(data: bytes) -> str:

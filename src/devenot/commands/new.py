@@ -6,9 +6,10 @@ from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
 from ..errors import DevenotError
-from ..opener import open_drawing, open_note, open_page
+from ..opener import open_drawing, open_note
 from ..project import Project
-from .base import Command, display_path, warn
+from .base import Command, display_path
+from .open import open_editor
 
 
 class NewNoteCommand(Command):
@@ -81,18 +82,6 @@ class NewCommand(Command):
             return args.child.run(args)
         if not args.open_editor:
             raise DevenotError("add --open, `note` or `draw`; see `devenot new --help`.")
-        self._open_editor()
+        project = Project.discover()
+        open_editor(project, project.notes.active())
         return 0
-
-    @staticmethod
-    def _open_editor() -> None:
-        # Commits also load this module, and they do not need a web server.
-        from ..editor.background import BackgroundEditor
-
-        url = BackgroundEditor(Project.discover()).start()
-        print(f"The editor is open in {url}")
-        print("It stops by itself when you close the page.")
-        try:
-            open_page(url)
-        except DevenotError as error:
-            warn(str(error))

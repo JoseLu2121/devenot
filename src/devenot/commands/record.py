@@ -55,8 +55,8 @@ class ProcessCommand(Command):
             "note_id",
             nargs="?",
             metavar="ID",
-            help="for example 001-slice-lost-its-gradient; by default, the active "
-            "note or the last one",
+            help="the note or its number, such as 001; by default, the active note "
+            "or the last one",
         )
 
     def run(self, args: Namespace) -> int:
@@ -74,12 +74,7 @@ class ProcessCommand(Command):
     @staticmethod
     def _choose(notes: NoteStore, note_id: str | None) -> Note:
         if note_id is not None:
-            note = notes.find(note_id)
-            if note is None:
-                raise DevenotError(
-                    f"{note_id} does not exist; use the full name of its folder."
-                )
-            return note
+            return notes.choose(note_id)
         existing = notes.all()
         if not existing:
             raise DevenotError(

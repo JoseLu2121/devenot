@@ -13,7 +13,7 @@ from socketserver import TCPServer
 from urllib.parse import unquote
 
 from ..errors import DevenotError
-from .session import ConflictError, EditorSession
+from .session import ConflictError, Document, EditorSession
 
 TOKEN_HEADER = "X-Devenot-Token"
 
@@ -131,6 +131,9 @@ class _Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         self._handle()
 
+    def do_DELETE(self) -> None:
+        self._handle()
+
     def log_message(self, format: str, *args: object) -> None:
         """Keep the terminal quiet."""
 
@@ -144,7 +147,7 @@ class _Handler(BaseHTTPRequestHandler):
         elif not secrets.compare_digest(
             self.headers.get(TOKEN_HEADER, "").encode(), self.server.token.encode()
         ):
-            self._refuse("open the editor again with `devenot new --open`.")
+            self._refuse("open the editor again with `devenot open`.")
         else:
             self._run_api(path.removeprefix("/api/"))
 
@@ -152,28 +155,39 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             body = self._read_body()
             session = self.server.session
-            route, _, name = path.partition("/")
-            name = unquote(name)
-            match self.command, route, name:
-                case "GET", "state", "":
-                    self._send_json(session.state())
-                case "POST", "note", "":
-                    session.create_note(_text(body, "title"))
-                    self._send_json(session.state())
-                case "PUT", "note", "":
-                    version = session.save_text(_text(body, "text"), body.get("version"))
-                    self._send_json({"version": version})
-                case "POST", "drawings", "":
-                    self._send_json({"name": session.create_board()})
-                case "GET", "drawings", _:
-                    self._send_drawing(name)
-                case "PUT", "drawings", _:
-                    version = session.save_board(
-                        name, _text(body, "svg"), body.get("version")
+            route = [unquote(part) for part in path.split("/")]
+            match self.command, *route:
+                case "GET", "ping":
+                    self._send_json({})
+                case "POST", "notes":
+                    note_id = session.create_note(_text(body, "title"))
+                    self._send_json(session.read_note(note_id))
+                case "GET", "notes", note_id:
+                    self._send_json(session.read_note(note_id))
+                case "PUT", "notes", note_id:
+                    version = session.save_text(
+                        note_id, _text(body, "text"), body.get("version")
                     )
                     self._send_json({"version": version})
-                case "GET", "presence", "":
-                    self._follow_presence()
+                case "GET", "notes", note_id, "presence":
+                    self._follow_presence(note_id)
+                case "POST", "notes", note_id, "drawings":
+                    self._send_json({"name": session.create_canvas(note_id)})
+                case "GET", "notes", note_id, "drawings", name:
+                    self._send_drawing(session.read_drawing(note_id, name), name)
+                case "PUT", "notes", note_id, "drawings", name:
+                    version = session.save_canvas(
+                        note_id, name, _text(body, "svg"), body.get("version")
+                    )
+                    self._send_json({"version": version})
+                case "DELETE", "notes", note_id, "drawings", name:
+                    session.remove_drawing(note_id, name)
+                    self._send_json({})
+                case "POST", "notes", note_id, "drawings", name, "restore":
+                    session.restore_drawing(note_id, name)
+                    self._send_json({})
+                case "GET", "presence":
+                    self._follow_presence(None)
                 case _:
                     self._send_error(HTTPStatus.NOT_FOUND, "not found")
         except ConflictError as error:
@@ -200,21 +214,25 @@ class _Handler(BaseHTTPRequestHandler):
             raise DevenotError("the request is not a JSON object.")
         return body
 
-    def _follow_presence(self) -> None:
-        """Keep an answer open for as long as the page is."""
+    def _follow_presence(self, note_id: str | None) -> None:
+        """Keep an answer open for as long as the page is.
+
+        The page that asks for a title has no note yet.
+        """
         self.close_connection = True
+        session = self.server.session
         with self.server.visitors:
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/x-ndjson")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             while True:
-                status = {"committed": self.server.session.is_committed()}
+                committed = note_id is not None and session.is_committed(note_id)
+                status = {"committed": committed}
                 self.wfile.write(json.dumps(status).encode() + b"\n")
                 time.sleep(_SECONDS_BETWEEN_PINGS)
 
-    def _send_drawing(self, name: str) -> None:
-        document = self.server.session.read_drawing(name)
+    def _send_drawing(self, document: Document, name: str) -> None:
         content_type = _CONTENT_TYPES[name[name.rindex(".") :].lower()]
         self._send(document.data, content_type, {"X-Version": document.version})
 

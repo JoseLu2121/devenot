@@ -123,6 +123,19 @@ class NoteStore:
     def find(self, text: str) -> Note | None:
         return next((note for note in self.all() if note.id.text == text), None)
 
+    def choose(self, text: str) -> Note:
+        """Find the note that the user means with an ID or only its number."""
+        note = self.find(text)
+        if note is not None:
+            return note
+        numbered = [n for n in self.all() if text.isdecimal() and n.id.number == int(text)]
+        if len(numbered) == 1:
+            return numbered[0]
+        if numbered:
+            names = ", ".join(note.id.text for note in numbered)
+            raise DevenotError(f"several notes have that number; choose one of {names}.")
+        raise DevenotError(f"{text} does not exist; look for its folder in {self._git_folder}.")
+
     def all_active(self) -> list[Note]:
         """The notes that no commit contains yet.
 

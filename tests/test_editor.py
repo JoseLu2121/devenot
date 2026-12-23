@@ -61,36 +61,28 @@ def page(started):
 
 @pytest.fixture
 def note(page) -> dict:
-    return page.api("POST", "note", {"title": "Qué pasó"})["note"]
+    return page.api("POST", "notes", {"title": "Qué pasó"})
 
 
-def test_starts_without_a_note(page):
-    assert page.api("GET", "state") == {"note": None}
-    assert "title" in page.api("PUT", "note", {"text": "x"}, status=400)["error"]
-    assert "a to z" in page.api("POST", "note", {"title": "?"}, status=400)["error"]
-
-
-def test_continues_the_active_note(started):
-    note = started.new_note("One")
-    page = Page(started)
-    assert page.api("GET", "state")["note"]["id"] == note
-    page.server.shutdown()
+def test_titles_that_cannot_be_used(page):
+    assert "a to z" in page.api("POST", "notes", {"title": "?"}, status=400)["error"]
+    assert "title" in page.api("POST", "notes", {}, status=400)["error"]
 
 
 def test_write_draw_and_commit(page, note):
     repo = page.repo
     assert note["id"] == "001-que-paso"
-    name = page.api("POST", "drawings", {})["name"]
-    assert name == "board-1.excalidraw.svg"
-    assert page.api("POST", "drawings", {})["name"] == "board-2.excalidraw.svg"
+    url = f"notes/{note['id']}"
+    name = page.api("POST", f"{url}/drawings", {})["name"]
+    assert name == "canvas.excalidraw.svg"
     text = f"# Qué pasó\n\n## Problem\nÑandú\n\n![x]({name})\n"
-    version = page.api("PUT", "note", {"text": text, "version": note["version"]})
-    page.api("PUT", "note", {"text": text + "more\n", **version})
+    version = page.api("PUT", url, {"text": text, "version": note["version"]})
+    page.api("PUT", url, {"text": text + "more\n", **version})
 
-    _, headers, data = page.request("GET", f"/api/drawings/{name}")
+    _, headers, data = page.request("GET", f"/api/{url}/drawings/{name}")
     assert data.decode() == empty_drawing()
     save = {"svg": TWO_SHAPES, "version": headers["X-Version"]}
-    page.api("PUT", f"drawings/{name}", save)
+    page.api("PUT", f"{url}/drawings/{name}", save)
 
     repo.stage()
     repo.git("commit", "-qm", "x")
@@ -100,48 +92,79 @@ def test_write_draw_and_commit(page, note):
     assert (repo.root / folder / name).read_text() == TWO_SHAPES
     assert repo.status() == ""
     assert not list((repo.root / ".git").glob("devenot-save*"))
-    assert page.api("GET", "state")["note"]["committed"]
-    assert page.api("POST", "note", {"title": "Next"})["note"]["id"] == "002-next"
+    assert page.api("GET", url)["text"] == text + "more\n"
+    assert page.api("POST", "notes", {"title": "Next"})["id"] == "002-next"
 
 
 def test_never_overwrites_what_another_program_wrote(page, note):
     path = page.repo.write(f"docs/notes/{note['id']}/note.md", "from elsewhere")
-    mine = {"text": "mine", "version": note["version"]}
-    page.api("PUT", "note", mine, status=409)
+    url = f"notes/{note['id']}"
+    page.api("PUT", url, {"text": "mine", "version": note["version"]}, status=409)
     assert path.read_text() == "from elsewhere"
-    page.api("PUT", "note", {"text": "mine", "version": None})
+    page.api("PUT", url, {"text": "mine", "version": None})
     assert path.read_text() == "mine"
 
 
 def test_keeps_windows_line_endings(page, note):
     path = page.repo.root / f"docs/notes/{note['id']}/note.md"
     path.write_bytes(b"a\r\nb\r\n")
-    state = page.api("GET", "state")["note"]
+    url = f"notes/{note['id']}"
+    state = page.api("GET", url)
     assert state["text"] == "a\nb\n"
-    page.api("PUT", "note", {"text": "a\nc\n", "version": state["version"]})
+    page.api("PUT", url, {"text": "a\nc\n", "version": state["version"]})
     assert path.read_bytes() == b"a\r\nc\r\n"
 
 
+def test_removed_drawings_can_come_back(page, note):
+    url = f"notes/{note['id']}/drawings"
+    folder = page.repo.root / f"docs/notes/{note['id']}"
+    name = page.api("POST", url, {})["name"]
+    (folder / name).write_text(TWO_SHAPES)
+    page.api("DELETE", f"{url}/{name}")
+    assert not (folder / name).exists()
+    assert page.api("POST", url, {})["name"] == "canvas-2.excalidraw.svg"
+    page.api("POST", f"{url}/{name}/restore")
+    assert (folder / name).read_text() == TWO_SHAPES
+    page.api("POST", f"{url}/{name}/restore", status=400)
+
+
+def test_the_trash_keeps_every_drawing(page, note):
+    url = f"notes/{note['id']}/drawings"
+    folder = page.repo.root / f"docs/notes/{note['id']}"
+    for text in ("first", "second"):
+        (folder / "map.svg").write_text(text)
+        page.api("DELETE", f"{url}/map.svg")
+    trash = page.repo.root / ".git/devenot-trash" / note["id"]
+    assert {path.read_text() for path in trash.iterdir()} == {"first", "second"}
+
+
 @pytest.mark.parametrize(
-    "name", ["note.md", "..%2F..%2F..%2FREADME.md", "../note.md", "no.excalidraw.svg"]
+    "name", ["note.md", "..%2F..%2F..%2FREADME.md", "%2e%2e", "no.excalidraw.svg"]
 )
 def test_only_drawings_of_the_note(page, note, name):
-    page.api("GET", f"drawings/{name}", status=400)
-    body = {"svg": TWO_SHAPES, "version": None}
-    page.api("PUT", f"drawings/{name}", body, status=400)
+    url = f"notes/{note['id']}/drawings/{name}"
+    page.api("GET", url, status=400)
+    page.api("PUT", url, {"svg": TWO_SHAPES, "version": None}, status=400)
+    page.api("DELETE", url, status=400)
+    page.api("POST", f"{url}/restore", status=400)
 
 
-def test_a_board_without_scene_is_not_saved(page, note):
-    name = page.api("POST", "drawings", {})["name"]
-    body = {"svg": "<svg></svg>", "version": None}
-    page.api("PUT", f"drawings/{name}", body, status=400)
+def test_only_existing_notes(page, note):
+    for name in ("002-no", "..", "..%2F..%2Fsrc"):
+        page.api("GET", f"notes/{name}", status=400)
+
+
+def test_a_canvas_without_scene_is_not_saved(page, note):
+    url = f"notes/{note['id']}/drawings"
+    name = page.api("POST", url, {})["name"]
+    page.api("PUT", f"{url}/{name}", {"svg": "<svg></svg>", "version": None}, status=400)
 
 
 def test_other_pages_are_refused(page, note):
     for headers in ({TOKEN_HEADER: "wrong"}, {"Host": "evil.example"}):
-        status, _, data = page.request("GET", "/api/state", headers=headers)
+        status, _, data = page.request("GET", f"/api/notes/{note['id']}", headers=headers)
         assert status == 403
-        assert b"001" not in data
+        assert b"Problem" not in data
 
 
 def test_the_bundle_is_in_the_package(page):
@@ -187,22 +210,33 @@ def test_open_leaves_the_terminal_free(started):
     first = started.devenot("new", "--open", BROWSER="true %s")
     assert first.returncode == 0, first.stderr
     url = urlsplit(re.search(r"http\S+", first.stdout)[0])
-    assert url.geturl() in started.devenot("new", "--open", BROWSER="true %s").stdout
+    assert url.geturl() in started.devenot("open", BROWSER="true %s").stdout
     address = started.root / ".git/devenot-editor"
     assert address.stat().st_mode & 0o077 == 0
     assert started.status() == "?? docs/\n"
 
     connection = http.client.HTTPConnection(url.netloc, timeout=10)
-    connection.request("GET", "/api/presence", headers={TOKEN_HEADER: url.fragment})
+    token, _, opened = url.fragment.partition("/")
+    assert opened == note
+    path = f"/api/notes/{note}/presence"
+    connection.request("GET", path, headers={TOKEN_HEADER: token})
     response = connection.getresponse()
     assert json.loads(response.readline()) == {"committed": False}
-    assert note in started.devenot("status").stdout
+    started.write("docs/notes/0007-old/note.md")
+    other = started.devenot("open", "7", BROWSER="true %s").stdout
+    assert f"http://{url.netloc}/#{token}/0007-old" in other
     response.close()
     connection.close()
     deadline = time.monotonic() + 25
     while address.exists():
         assert time.monotonic() < deadline, "the editor is still running"
         time.sleep(0.1)
+
+
+def test_open_a_note_that_does_not_exist(started):
+    result = started.devenot("open", "9", BROWSER="true %s")
+    assert result.returncode == 1
+    assert "docs/notes" in result.stderr
 
 
 def test_open_explains_why_it_cannot_start(started):
