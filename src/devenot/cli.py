@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
-from importlib.metadata import version
 
+from . import __version__
 from .commands.base import Command, warn
+from .commands.check import CheckCommand
 from .commands.hook import HookCommand
 from .commands.init import InitCommand
 from .commands.new import NewCommand
@@ -18,6 +19,7 @@ COMMANDS: tuple[Command, ...] = (
     InitCommand(),
     NewCommand(),
     StatusCommand(),
+    CheckCommand(),
     HookCommand(),
 )
 
@@ -28,7 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Write a note while you work; the commit links it by itself.",
     )
     parser.add_argument(
-        "--version", action="version", version=f"devenot {version('devenot')}"
+        "--version", action="version", version=f"devenot {__version__}"
     )
     subparsers = parser.add_subparsers(required=True, metavar="command")
     for command in COMMANDS:
