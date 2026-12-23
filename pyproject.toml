@@ -8,8 +8,6 @@ dynamic = ["version"]
 description = "Write a note with drawings while you work on a change, linked to its commit automatically."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
-license-files = ["LICENSE"]
 dependencies = []
 
 [project.optional-dependencies]
