@@ -8,13 +8,17 @@ from collections.abc import Sequence
 from importlib.metadata import version
 
 from .commands.base import Command, warn
+from .commands.hook import HookCommand
+from .commands.init import InitCommand
 from .commands.new import NewCommand
 from .commands.status import StatusCommand
 from .errors import DevenotError
 
 COMMANDS: tuple[Command, ...] = (
+    InitCommand(),
     NewCommand(),
     StatusCommand(),
+    HookCommand(),
 )
 
 
@@ -28,7 +32,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     subparsers = parser.add_subparsers(required=True, metavar="command")
     for command in COMMANDS:
-        # Commands without help are internal, so argparse does not list them.
         texts = {"help": command.help} if command.help else {}
         subparser = subparsers.add_parser(command.name, **texts)
         command.configure(subparser)
