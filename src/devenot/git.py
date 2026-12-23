@@ -120,6 +120,15 @@ class Git:
     def is_in_index(self, path: str) -> bool:
         return bool(self.output("ls-files", "-z", "--", path))
 
+    def unstaged_files(self, folder: str) -> list[str]:
+        """List the files that `git add` would still change, new ones included."""
+        out = self.output(
+            "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all",
+            "--", folder,
+        )  # fmt: skip
+        # Each entry is "XY path", where Y compares the file with the index.
+        return [entry[3:] for entry in _split_nul(out) if entry[1] != " "]
+
     def add(self, path: str) -> None:
         self.output("add", "--", path)
 
