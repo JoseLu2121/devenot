@@ -149,5 +149,18 @@ def test_replaces_its_own_folder_but_no_other(site):
     assert (site.root / "mine/file.txt").exists()
 
 
+def test_a_fresh_clone_needs_no_init(site):
+    """Someone who only wants to read the notes clones and builds."""
+    site.git("clone", "-q", ".", "../clone")
+    clone = type(site)(site.root.parent / "clone", site.env)
+    browser = clone.write("../browser", '#!/bin/sh\necho "$1" > opened\n')
+    browser.chmod(0o755)
+    result = clone.devenot("build", "--open", BROWSER=f"{browser} %s")
+    assert result.returncode == 0, result.stderr
+    page = clone.root.resolve() / "_site/index.html"
+    assert (clone.root / "opened").read_text().strip() == page.as_uri()
+    assert "1 with a note" in page.read_text(encoding="utf-8")
+
+
 def test_repository_without_commits(repo):
     assert "0 commits" in build(repo)

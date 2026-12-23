@@ -6,6 +6,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import webbrowser
 from pathlib import Path
 
 from .errors import DevenotError
@@ -25,6 +26,12 @@ def open_drawing(path: Path) -> None:
     if code is None:
         raise DevenotError(f"`code` was not found; open {path} by hand.")
     _run([code, str(path)])
+
+
+def open_page(path: Path) -> None:
+    """Open an HTML file with the default browser."""
+    if not webbrowser.open(path.resolve().as_uri()):
+        raise DevenotError(f"no browser was found; open {path} by hand.")
 
 
 def _run(command: list[str]) -> None:

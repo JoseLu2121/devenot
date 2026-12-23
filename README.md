@@ -46,7 +46,7 @@ person has to do it once per clone.
 | `devenot check` | Finds broken links between commits, notes and images. Made for CI, where it needs the full history (`fetch-depth: 0`). |
 | `devenot record` | Logs how the active note changes. Optional, see below. |
 | `devenot process [ID]` | Summarises that log. |
-| `devenot build` | Generates a website in `_site/`. `--output FOLDER` changes the folder. |
+| `devenot build` | Generates a website in `_site/`. `--open` opens it with your browser. `--output FOLDER` changes the folder. |
 
 Drawings are `.excalidraw.svg` files. The
 [Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
