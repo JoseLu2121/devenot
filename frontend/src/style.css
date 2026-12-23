@@ -1,14 +1,12 @@
 :root {
   color-scheme: light dark;
-  --text: light-dark(#1d2327, #e4e7e9);
-  --muted: light-dark(#5c676e, #9aa5ac);
-  --line: light-dark(#d9dee1, #353c41);
-  --accent: light-dark(#0b6b57, #63cdb2);
-  --on-accent: light-dark(#ffffff, #10201c);
-  --surface: light-dark(#f3f6f6, #1f2528);
-  --background: light-dark(#ffffff, #15191b);
-  --problem: light-dark(#a32a1c, #ff9c8c);
-  --problem-surface: light-dark(#fdf0ee, #35201d);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#5e5e5e, #a6a6a6);
+  --line: light-dark(#d6d6d6, #3a3a3a);
+  --accent: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #000000);
+  --surface: light-dark(#f2f2f2, #1c1c1c);
+  --background: light-dark(#ffffff, #000000);
 }
 
 * { box-sizing: border-box; }
@@ -34,7 +32,7 @@ body {
 
   &:hover { background: var(--surface); }
   &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  &[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  &[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
   &.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
   &:disabled { opacity: 0.5; cursor: default; }
 }
@@ -57,7 +55,7 @@ body {
   white-space: nowrap;
 }
 .status { margin-left: auto; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
-.status.error, .status.conflict, .error { color: var(--problem); }
+.status.error, .status.conflict, .error { color: var(--text); font-weight: 700; }
 
 .banner {
   display: flex;
@@ -70,7 +68,9 @@ body {
   background: var(--surface);
   font-size: 0.9rem;
 }
-.banner.problem { background: var(--problem-surface); color: var(--problem); }
+/* Without colour, problems stand out by being inverted. */
+.banner.problem { background: var(--accent); color: var(--on-accent); }
+.banner.problem button:hover { background: var(--on-accent); color: var(--accent); }
 
 .panes { display: grid; flex: 1; grid-template-columns: minmax(0, 9fr) minmax(0, 11fr); min-height: 0; }
 .writing { min-height: 0; overflow: auto; }
@@ -83,6 +83,30 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .board { flex: 1; min-height: 0; }
+
+/* The controls of Excalidraw, which are purple. What people draw keeps its colours. */
+.board .excalidraw.excalidraw {
+  --color-primary: var(--accent);
+  --color-primary-darker: var(--accent);
+  --color-primary-darkest: var(--accent);
+  --color-primary-hover: var(--muted);
+  --color-primary-light: var(--line);
+  --color-primary-light-darker: var(--line);
+  --color-brand-hover: var(--muted);
+  --color-brand-active: var(--accent);
+  --color-selection: var(--accent);
+  --color-slider-track: var(--line);
+  --color-slider-thumb: var(--accent);
+  --color-surface-primary-container: var(--accent);
+  --color-on-primary-container: var(--on-accent);
+  --color-surface-low: var(--surface);
+  --color-surface-mid: var(--surface);
+  --color-surface-high: var(--line);
+  --color-surface-lowest: var(--background);
+  --button-hover-bg: var(--line);
+  --island-bg-color: var(--background);
+  --default-bg-color: var(--background);
+}
 .empty { display: grid; flex: 1; place-content: center; justify-items: center; color: var(--muted); }
 
 .markdown:not([hidden]) { height: 100%; }
@@ -94,8 +118,8 @@ body {
 .md-title { font-size: 1.4em; font-weight: 700; }
 .md-heading { font-weight: 700; }
 .md-quiet { color: var(--muted); }
-.md-code { color: var(--accent); }
-.md-link { color: var(--accent); }
+.md-code { background: var(--surface); }
+.md-link { text-decoration: underline; text-underline-offset: 3px; }
 
 .preview { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 5rem; }
 .preview :is(h1, h2, h3) { line-height: 1.25; text-wrap: balance; }
