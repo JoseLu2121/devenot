@@ -44,6 +44,8 @@ person has to do it once per clone.
 | `devenot new draw "name"` | Adds a drawing to the active note. `--from PATH` copies an `.svg` or `.png`. `--open` opens it with `code`. |
 | `devenot status` | Shows the active note, its drawings and its empty sections. |
 | `devenot check` | Finds broken links between commits, notes and images. Made for CI, where it needs the full history (`fetch-depth: 0`). |
+| `devenot record` | Logs how the active note changes. Optional, see below. |
+| `devenot process [ID]` | Summarises that log. |
 
 Drawings are `.excalidraw.svg` files. The
 [Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
@@ -78,6 +80,35 @@ The note is left out and stays active. This also skips any other `pre-commit` an
   hook is not a shell script, `init` tells you which line to add.
 - **Two branches with the same number:** `devenot check` reports it. Before you merge
   the second branch, rename its folder and amend the trailer of its commit.
+
+## Show how you wrote it
+
+```bash
+devenot record
+```
+
+Leave it running in a terminal while you write. It ends when you commit the note or
+press Ctrl+C, and you can start it again. It adds a line to `process.jsonl`, in the
+folder of the note, each time you save the note or a drawing, and the commit
+includes that file. `devenot process` shows the summary.
+
+**This is evidence, not proof.** The file can be faked, and anyone can type a text
+that an AI wrote. That is why devenot never says "written by a human", gives no
+score or badge, and never blocks a commit because of this log. The summary has only
+facts. A large change, for example, may be a paste, a late save or a change of
+branch.
+
+What to expect:
+
+- It sees saved files, not keys. Turn on autosave for more detail. Any writing speed
+  you work out from it is approximate.
+- It only reads the note and its drawings. It never captures keys, the screen, the
+  clipboard or other programs.
+- It stores the seconds since you started, never the date or time, and only how much
+  you deleted, never the text.
+
+`devenot record --replay` also keeps a copy of every version, to show a timelapse on
+the website. **Whatever you delete is then published too.**
 
 ## Configuration
 
