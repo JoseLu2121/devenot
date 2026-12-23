@@ -39,6 +39,12 @@ _CONTENT_SECURITY_POLICY = (
     "connect-src 'self' data: blob:; worker-src 'self' blob:"
 )
 
+# A worker follows the policy of its own script instead of the one of the page. The
+# worker of Excalidraw, which makes fonts smaller, needs `eval`; the page does not.
+_WORKER_SECURITY_POLICY = _CONTENT_SECURITY_POLICY.replace(
+    "'wasm-unsafe-eval'", "'unsafe-eval'"
+)
+
 
 class Visitors:
     """Knows whether the page is still open in some tab."""
@@ -235,7 +241,9 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Content-Security-Policy", _CONTENT_SECURITY_POLICY)
+        is_script = content_type == _CONTENT_TYPES[".js"]
+        policy = _WORKER_SECURITY_POLICY if is_script else _CONTENT_SECURITY_POLICY
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cache-Control", "no-store")
