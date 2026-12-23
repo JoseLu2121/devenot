@@ -35,6 +35,13 @@ class History:
 
     def commits(self, revision: str = "HEAD", *, limit: int = -1) -> list[Commit]:
         """Read the commits reachable from ``revision``, newest first."""
+        return self._read(f"--max-count={limit}", revision, "--")
+
+    def commit_that_added(self, path: str) -> Commit | None:
+        found = self._read("--max-count=1", "--diff-filter=A", "HEAD", "--", path)
+        return found[0] if found else None
+
+    def _read(self, *args: str) -> list[Commit]:
         if not self._git.has_commits():
             return []
         out = self._git.output(
@@ -42,10 +49,8 @@ class History:
             "-z",
             "--no-show-signature",
             "--encoding=UTF-8",
-            f"--max-count={limit}",
             "--format=" + "%x00".join(_FIELDS),
-            revision,
-            "--",
+            *args,
         )
         values = out.split("\0")
         size = len(_FIELDS)

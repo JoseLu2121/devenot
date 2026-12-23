@@ -105,6 +105,11 @@ class Git:
         """Is there an unfinished merge, rebase, cherry-pick or revert?"""
         return any(self.git_path(name).exists() for name in _OPERATION_MARKERS)
 
+    def remote_url(self, name: str) -> str | None:
+        if not self.succeeds("remote", "get-url", name):
+            return None
+        return _line(self.output("remote", "get-url", name))
+
     def files_in_head(self, folder: str) -> list[str]:
         """List the committed files under ``folder``, relative to it."""
         tree = f"HEAD:{folder}"
