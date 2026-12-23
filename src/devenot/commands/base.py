@@ -13,7 +13,8 @@ class Command(ABC):
     """A subcommand: its arguments and what it does."""
 
     name: str
-    help: str
+    #: Left empty by internal commands, which `--help` does not list.
+    help: str = ""
 
     def configure(self, parser: ArgumentParser) -> None:
         """Declare the arguments. By default there are none."""
