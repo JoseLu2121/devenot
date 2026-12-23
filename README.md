@@ -46,6 +46,7 @@ person has to do it once per clone.
 | `devenot check` | Finds broken links between commits, notes and images. Made for CI, where it needs the full history (`fetch-depth: 0`). |
 | `devenot record` | Logs how the active note changes. Optional, see below. |
 | `devenot process [ID]` | Summarises that log. |
+| `devenot build` | Generates a website in `_site/`. `--output FOLDER` changes the folder. |
 
 Drawings are `.excalidraw.svg` files. The
 [Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor)
@@ -110,6 +111,21 @@ What to expect:
 `devenot record --replay` also keeps a copy of every version, to show a timelapse on
 the website. **Whatever you delete is then published too.**
 
+## Publish a website
+
+`devenot build` writes static HTML: a timeline with every commit, and a page for each
+note with its drawings, its commits and, if you recorded it, how it was written.
+It needs one more package:
+
+```bash
+pipx install "/path/to/devenot[site]"
+```
+
+To publish it in GitHub Pages on every push, copy
+[`examples/github-pages.yml`](examples/github-pages.yml) to `.github/workflows/`.
+Commits link to GitHub if that is where `origin` points; otherwise, the page shows
+only their hash.
+
 ## Configuration
 
 `.devenot.toml`, which you should commit:
@@ -119,6 +135,8 @@ notes_dir = "docs/notes"
 title = "Engineering notes"
 branch = "main"
 ```
+
+`title` is the name of the website. `branch` is where its links to files lead.
 
 ## Development
 
