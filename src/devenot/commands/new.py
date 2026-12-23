@@ -87,14 +87,12 @@ class NewCommand(Command):
     @staticmethod
     def _open_editor() -> None:
         # Commits also load this module, and they do not need a web server.
-        from ..editor.server import EditorServer
-        from ..editor.session import EditorSession
+        from ..editor.background import BackgroundEditor
 
-        server = EditorServer(EditorSession(Project.discover()))
-        print(f"Editing in {server.url}")
-        print("Close the page or press Ctrl+C to finish.", flush=True)
+        url = BackgroundEditor(Project.discover()).start()
+        print(f"The editor is open in {url}")
+        print("It stops by itself when you close the page.")
         try:
-            open_page(server.url)
+            open_page(url)
         except DevenotError as error:
             warn(str(error))
-        server.run()

@@ -86,8 +86,8 @@ with it.
   and it cannot contact any other server.
 - **It does not overwrite other programs.** If the file changed somewhere else, it asks
   which version to keep.
-- It uses the terminal until you close the page or press Ctrl+C, so run `git` in
-  another one.
+- **It leaves the terminal free.** The editor runs in the background and stops by
+  itself a few seconds after you close the page.
 
 If you prefer your own editor, use `devenot new note` and `devenot new draw`.
 

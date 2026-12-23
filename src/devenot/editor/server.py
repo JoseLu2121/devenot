@@ -53,6 +53,7 @@ class Visitors:
         self._lock = threading.Lock()
         self._open_pages = 0
         self._left_at: float | None = None
+        self._waiting_since = time.monotonic()
 
     def __enter__(self) -> None:
         with self._lock:
@@ -63,17 +64,21 @@ class Visitors:
             self._open_pages -= 1
             self._left_at = time.monotonic()
 
-    def left_for(self, seconds: float) -> bool:
-        """Did the last page close at least ``seconds`` ago?"""
+    def are_gone(self, *, seconds_to_arrive: float, seconds_to_come_back: float) -> bool:
+        """Did nobody come, or did the last page close long enough ago?"""
         with self._lock:
-            if self._open_pages or self._left_at is None:
+            if self._open_pages:
                 return False
-            return time.monotonic() - self._left_at >= seconds
+            if self._left_at is None:
+                return time.monotonic() - self._waiting_since >= seconds_to_arrive
+            return time.monotonic() - self._left_at >= seconds_to_come_back
 
 
 class EditorServer(ThreadingHTTPServer):
     daemon_threads = True
 
+    #: Enough to open the address by hand if the browser did not start.
+    seconds_to_arrive = 600.0
     #: Enough to reload the page without stopping the server.
     seconds_to_come_back = 5.0
 
@@ -105,7 +110,10 @@ class EditorServer(ThreadingHTTPServer):
             self.server_close()
 
     def _stop_when_alone(self) -> None:
-        while not self.visitors.left_for(self.seconds_to_come_back):
+        while not self.visitors.are_gone(
+            seconds_to_arrive=self.seconds_to_arrive,
+            seconds_to_come_back=self.seconds_to_come_back,
+        ):
             time.sleep(0.2)
         self.shutdown()
 

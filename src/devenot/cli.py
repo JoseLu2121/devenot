@@ -14,6 +14,7 @@ from .commands.hook import HookCommand
 from .commands.init import InitCommand
 from .commands.new import NewCommand
 from .commands.record import ProcessCommand, RecordCommand
+from .commands.serve_editor import ServeEditorCommand
 from .commands.status import StatusCommand
 from .errors import DevenotError
 
@@ -26,6 +27,7 @@ COMMANDS: tuple[Command, ...] = (
     ProcessCommand(),
     BuildCommand(),
     HookCommand(),
+    ServeEditorCommand(),
 )
 
 

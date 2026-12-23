@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -168,6 +170,48 @@ def test_ends_when_the_page_is_closed(page, note):
     connection.close()
     page.thread.join(10)
     assert not page.thread.is_alive()
+
+
+def test_stops_if_nobody_opens_it(started):
+    server = EditorServer(EditorSession(Project(Git(started.root, started.env))))
+    server.seconds_to_arrive = 0.2
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    thread.join(5)
+    assert not thread.is_alive()
+
+
+def test_open_leaves_the_terminal_free(started):
+    """The command ends, its editor goes on, and a second command finds it."""
+    note = started.new_note("One")
+    first = started.devenot("new", "--open", BROWSER="true %s")
+    assert first.returncode == 0, first.stderr
+    url = urlsplit(re.search(r"http\S+", first.stdout)[0])
+    assert url.geturl() in started.devenot("new", "--open", BROWSER="true %s").stdout
+    address = started.root / ".git/devenot-editor"
+    assert address.stat().st_mode & 0o077 == 0
+    assert started.status() == "?? docs/\n"
+
+    connection = http.client.HTTPConnection(url.netloc, timeout=10)
+    connection.request("GET", "/api/presence", headers={TOKEN_HEADER: url.fragment})
+    response = connection.getresponse()
+    assert json.loads(response.readline()) == {"committed": False}
+    assert note in started.devenot("status").stdout
+    response.close()
+    connection.close()
+    deadline = time.monotonic() + 25
+    while address.exists():
+        assert time.monotonic() < deadline, "the editor is still running"
+        time.sleep(0.1)
+
+
+def test_open_explains_why_it_cannot_start(started):
+    started.new_note("One")
+    started.write("docs/notes/002-two/note.md")
+    result = started.devenot("new", "--open", BROWSER="true %s")
+    assert result.returncode == 1
+    assert "002-two" in result.stderr
+    assert "Traceback" not in result.stderr
 
 
 def test_new_needs_something_to_do(started):
