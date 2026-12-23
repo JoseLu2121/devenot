@@ -1,4 +1,9 @@
-# devenot
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+    <img src="assets/logo-light.png" alt="devenot" width="360">
+  </picture>
+</h1>
 
 Write a note, with drawings, while you work on a change. devenot links it to the
 commit by itself, so anyone who reads the history can see that you understand what
@@ -9,6 +14,8 @@ you changed.
   devenot, you keep your Markdown, your drawings and your history.
 - **Your work is never lost.** No command deletes or overwrites a note or a drawing.
 - **It stays out of the way.** A commit without an active note works as usual.
+
+See [an example note](docs/notes/001-example-note/note.md) from this repository.
 
 ## Read the notes of a project
 
