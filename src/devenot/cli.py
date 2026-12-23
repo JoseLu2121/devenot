@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from . import __version__
 from .commands.base import Command, warn
+from .commands.build import BuildCommand
 from .commands.check import CheckCommand
 from .commands.hook import HookCommand
 from .commands.init import InitCommand
@@ -23,6 +24,7 @@ COMMANDS: tuple[Command, ...] = (
     CheckCommand(),
     RecordCommand(),
     ProcessCommand(),
+    BuildCommand(),
     HookCommand(),
 )
 
