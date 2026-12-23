@@ -10,6 +10,20 @@ you changed.
 - **Your work is never lost.** No command deletes or overwrites a note or a drawing.
 - **It stays out of the way.** A commit without an active note works as usual.
 
+## Read the notes of a project
+
+You don't need to install anything: open `docs/notes` in GitHub, which shows the text
+and the drawings.
+
+To see them next to the history, clone the project and run this inside it. It needs
+[uv](https://docs.astral.sh/uv/), and it does not need `devenot init`:
+
+```bash
+uvx --from "devenot[site] @ git+https://github.com/OWNER/devenot" devenot build --open
+```
+
+If devenot is already installed, `devenot build --open` is enough.
+
 ## Install
 
 You need Python 3.11+ and Git 2.32+. devenot is not on PyPI yet, so install it from
