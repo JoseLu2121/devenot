@@ -1,4 +1,4 @@
-"""``devenot new note`` and ``devenot new draw``."""
+"""``devenot new --open``, ``devenot new note`` and ``devenot new draw``."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ from argparse import ArgumentParser, Namespace
 from pathlib import Path
 
 from ..errors import DevenotError
-from ..opener import open_drawing, open_note
+from ..opener import open_drawing, open_note, open_page
 from ..project import Project
-from .base import Command, display_path
+from .base import Command, display_path, warn
 
 
 class NewNoteCommand(Command):
@@ -59,15 +59,42 @@ class NewDrawCommand(Command):
 
 class NewCommand(Command):
     name = "new"
-    help = "create a note or a drawing"
+    help = "create a note or a drawing, or write in the browser with --open"
     _children = (NewNoteCommand(), NewDrawCommand())
 
     def configure(self, parser: ArgumentParser) -> None:
-        subparsers = parser.add_subparsers(required=True, metavar="{note,draw}")
+        parser.add_argument(
+            "--open",
+            dest="open_editor",
+            action="store_true",
+            help="write and draw the active note in the browser, or start one",
+        )
+        parser.set_defaults(child=None)
+        subparsers = parser.add_subparsers(metavar="{note,draw}")
         for child in self._children:
             child_parser = subparsers.add_parser(child.name, help=child.help)
             child.configure(child_parser)
             child_parser.set_defaults(child=child)
 
     def run(self, args: Namespace) -> int:
-        return args.child.run(args)
+        if args.child is not None:
+            return args.child.run(args)
+        if not args.open_editor:
+            raise DevenotError("add --open, `note` or `draw`; see `devenot new --help`.")
+        self._open_editor()
+        return 0
+
+    @staticmethod
+    def _open_editor() -> None:
+        # Commits also load this module, and they do not need a web server.
+        from ..editor.server import EditorServer
+        from ..editor.session import EditorSession
+
+        server = EditorServer(EditorSession(Project.discover()))
+        print(f"Editing in {server.url}")
+        print("Close the page or press Ctrl+C to finish.", flush=True)
+        try:
+            open_page(server.url)
+        except DevenotError as error:
+            warn(str(error))
+        server.run()
