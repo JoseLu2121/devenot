@@ -12,7 +12,8 @@ you changed.
 - **You write the notes.** Nothing is generated, completed or summarised by AI.
 - **Everything lives in Git.** No server, accounts or database. If you uninstall
   devenot, you keep your Markdown, your drawings and your history.
-- **Your work is never lost.** No command deletes or overwrites a note or a drawing.
+- **Your work is never lost.** No command deletes or overwrites a note, and the drawings
+  that you delete in the editor go to a trash folder.
 - **It stays out of the way.** A commit without an active note works as usual.
 
 See [an example note](docs/notes/001-example-note/note.md) from this repository.
@@ -44,7 +45,7 @@ pipx install git+https://github.com/JoseLu2121/devenot
 
 ```bash
 devenot init                 # once per clone
-devenot new --open           # write and draw in the browser
+devenot open                 # write and draw in the browser
 git add src/tensor.cpp
 git commit -m "fix: keep gradient link in slice"
 ```
@@ -60,7 +61,7 @@ person has to do it once per clone.
 | Command | What it does |
 | --- | --- |
 | `devenot init` | Creates `.devenot.toml` and installs the hooks. Safe to repeat. |
-| `devenot new --open` | Opens the active note in the browser, or starts one. |
+| `devenot open [ID]` | Opens the active note in the browser, or starts one. With an ID or its number, such as `devenot open 1`, opens that note. |
 | `devenot new note "Title"` | Creates `docs/notes/NNN-title/note.md`. `--open` opens it with `$VISUAL` or `$EDITOR`. |
 | `devenot new draw "name"` | Adds a drawing to the active note. `--from PATH` copies an `.svg` or `.png`. `--open` opens it with `code`. |
 | `devenot status` | Shows the active note, its drawings and its empty sections. |
@@ -75,9 +76,13 @@ for VS Code edits them, and GitHub shows them as normal images.
 
 ## Write in the browser
 
-`devenot new --open` shows the Markdown on one side and Excalidraw whiteboards on the
-other. If there is no active note, it asks for a title; if there is one, you continue
-with it.
+`devenot open` shows your note. If there is no active note, it asks for a title; if
+there is one, you continue with it. `devenot new --open` does the same.
+
+- **One canvas for each note.** *New canvas* opens Excalidraw next to the text and
+  links the drawing in the note. The link is what counts: if you delete it, the canvas
+  goes away, and if you undo that, it comes back. *Delete canvas* deletes the link.
+- **Deleted drawings are not lost.** They go to `.git/devenot-trash/`.
 
 - **It saves by itself**, less than a second after you stop and at least every five
   seconds. It writes the same `note.md` and `.excalidraw.svg` files as always. Saving
