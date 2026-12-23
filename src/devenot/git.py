@@ -44,25 +44,25 @@ class Git:
 
     # Running commands
 
-    def output(self, *args: str) -> str:
+    def output(self, *args: str, stdin: str = "") -> str:
         """Return stdout, or raise ``GitError`` if the command fails."""
-        result = self._run(*args)
+        result = self._run(*args, stdin=stdin)
         if result.returncode != 0:
             detail = _decode(result.stderr).strip() or f"exit code {result.returncode}"
-            raise GitError(f"`git {args[0]}` failed: {detail}")
+            raise GitError(f"`git {' '.join(args)}` failed: {detail}")
         return _decode(result.stdout)
 
     def succeeds(self, *args: str) -> bool:
         """Tell whether the command exits with code 0."""
         return self._run(*args).returncode == 0
 
-    def _run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+    def _run(self, *args: str, stdin: str = "") -> subprocess.CompletedProcess[bytes]:
         try:
             return subprocess.run(
                 ["git", "--literal-pathspecs", *args],
                 cwd=self.root,
                 env=dict(self.env),
-                stdin=subprocess.DEVNULL,
+                input=stdin.encode("utf-8", "surrogateescape"),
                 capture_output=True,
                 check=False,
             )
