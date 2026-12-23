@@ -81,6 +81,9 @@ body {
 .canvas { min-height: 0; border-left: 1px solid var(--line); }
 .only-text { grid-template-columns: minmax(0, 1fr); }
 
+/* The library downloads shapes from the internet, which this page cannot do. */
+.canvas .sidebar-trigger { display: none; }
+
 /* The controls of Excalidraw, which are purple. What people draw keeps its colours. */
 .canvas .excalidraw.excalidraw {
   --color-primary: var(--accent);
