@@ -64,6 +64,12 @@ class Note:
 
     def add_drawing(self, name: str, source: Path | None = None) -> Path:
         """Create a drawing, or copy ``source``, and link it from the note."""
+        drawing = self.create_drawing(name, source)
+        self._append_image(name, drawing.name)
+        return drawing
+
+    def create_drawing(self, name: str, source: Path | None = None) -> Path:
+        """Like ``add_drawing``, but without changing the text of the note."""
         slug = slugify(name)
         for existing in self.drawings:
             extension = drawing_extension(existing.name) or ""
@@ -83,7 +89,6 @@ class Note:
             else:
                 with source.open("rb") as original:
                     shutil.copyfileobj(original, file)
-        self._append_image(name, target.name)
         return target
 
     def _append_image(self, name: str, file_name: str) -> None:

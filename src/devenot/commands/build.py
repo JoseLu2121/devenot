@@ -35,5 +35,5 @@ class BuildCommand(Command):
         index = output / "index.html"
         print(display_path(index))
         if args.open:
-            open_page(index)
+            open_page(index.resolve().as_uri())
         return 0
