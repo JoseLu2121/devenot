@@ -12,11 +12,17 @@ license = "MIT"
 license-files = ["LICENSE"]
 dependencies = []
 
+[project.optional-dependencies]
+site = ["markdown-it-py>=3"]
+
 [project.scripts]
 devenot = "devenot.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-xdist>=3.6"]
+dev = ["devenot[site]", "pytest>=8", "pytest-xdist>=3.6"]
+
+[tool.uv.sources]
+devenot = { workspace = true }
 
 [tool.hatch.version]
 path = "src/devenot/__init__.py"
