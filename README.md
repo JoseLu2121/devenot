@@ -27,7 +27,7 @@ To see them next to the history, clone the project and run this inside it. It ne
 [uv](https://docs.astral.sh/uv/), and it does not need `devenot init`:
 
 ```bash
-uvx --from "devenot[site] @ git+https://github.com/JoseLu2121/devenot" devenot build --open
+uvx --from "devenot[site] @ git+https://github.com/JoseLu2121/Devenot" devenot build --open
 ```
 
 If devenot is already installed, `devenot build --open` is enough.
@@ -38,7 +38,7 @@ You need Python 3.11+ and Git 2.32+. devenot is not on PyPI yet, so install it f
 GitHub:
 
 ```bash
-pipx install git+https://github.com/JoseLu2121/devenot
+pipx install git+https://github.com/JoseLu2121/Devenot
 ```
 
 ## Use
@@ -162,7 +162,7 @@ note with its drawings, its commits and, if you recorded it, how it was written.
 It needs one more package:
 
 ```bash
-pipx install "devenot[site] @ git+https://github.com/JoseLu2121/devenot"
+pipx install "devenot[site] @ git+https://github.com/JoseLu2121/Devenot"
 ```
 
 To publish it in GitHub Pages on every push, copy
