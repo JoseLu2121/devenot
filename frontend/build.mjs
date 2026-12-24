@@ -9,9 +9,12 @@ const EXCALIDRAW = "node_modules/@excalidraw/excalidraw/dist/prod";
 // Hand-drawn Chinese characters take 13 MB. Without them, a system font is used.
 const SKIPPED_FONTS = new Set(["Xiaolai"]);
 const CDN_FALLBACK = /return (\w+)\.push\(new URL\(\w+,\w+\.ASSETS_FALLBACK_URL\)\),\1/;
+// The key of Excalidraw's own Firebase project. It is public, but GitHub reports it as a leak.
+const FIREBASE_CONFIG = /(VITE_APP_FIREBASE_CONFIG:)'\{[^']*\}'/;
 const LOCALES = /\/(en|es-ES)-\w+\.js$/;
 
 let hasRemovedCdn = false;
+let hasRemovedFirebase = false;
 
 const localExcalidraw = {
   name: "local-excalidraw",
@@ -20,7 +23,10 @@ const localExcalidraw = {
     build.onLoad({ filter: /excalidraw\/dist\/prod\/chunk-.*\.js$/ }, async (args) => {
       const code = await readFile(args.path, "utf8");
       hasRemovedCdn ||= CDN_FALLBACK.test(code);
-      return { contents: code.replace(CDN_FALLBACK, "return $1") };
+      hasRemovedFirebase ||= FIREBASE_CONFIG.test(code);
+      return {
+        contents: code.replace(CDN_FALLBACK, "return $1").replace(FIREBASE_CONFIG, "$1'{}'"),
+      };
     });
     // Turning Mermaid text into shapes needs several more megabytes.
     build.onResolve({ filter: /^@excalidraw\/mermaid-to-excalidraw$/ }, (args) => ({
@@ -73,6 +79,7 @@ const result = await build({
   plugins: [localExcalidraw],
 });
 if (!hasRemovedCdn) throw new Error("Excalidraw changed: look for its CDN fallback again.");
+if (!hasRemovedFirebase) throw new Error("Excalidraw changed: look for its Firebase key again.");
 
 await cp(`${EXCALIDRAW}/fonts`, `${OUTPUT}/fonts`, {
   recursive: true,
